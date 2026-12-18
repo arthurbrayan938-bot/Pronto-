@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PHONE RADAR</title>
+<style>
+:root{--bg:#05070f;--card:rgba(20,28,52,.65);--line:rgba(0,229,255,.25);--c1:#00e5ff;--c2:#8a5cff;--tx:#e8f1ff;--mut:#8a99b8;--ok:#2cff9a;--bad:#ff4d6d}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.radar{position:fixed;inset:0;display:grid;place-items:center;z-index:0;pointer-events:none}
+.radar i{position:absolute;border:1px solid var(--line);border-radius:50%;width:30vmax;height:30vmax;animation:ping 6s linear infinite;opacity:0}
+.radar i:nth-child(2){animation-delay:2s}.radar i:nth-child(3){animation-delay:4s}
+.radar b{position:absolute;width:90vmax;height:90vmax;border-radius:50%;background:conic-gradient(from 0deg,rgba(0,229,255,.18),transparent 25%);animation:spin 5s linear infinite}
+@keyframes ping{0%{transform:scale(.2);opacity:.8}100%{transform:scale(3);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.scr{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;padding:20px;padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom));animation:up .5s ease both}
+.scr.on{display:flex}
+.center{justify-content:center;align-items:center;text-align:center;gap:14px}
+h1{font-size:clamp(2rem,9vw,3.2rem);letter-spacing:.18em;font-weight:800;background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px rgba(0,229,255,.3)}
+.sub{color:var(--mut);max-width:320px;line-height:1.5;margin-bottom:14px}
+.btn{width:100%;max-width:340px;padding:15px 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:1rem;font-weight:600;cursor:pointer;backdrop-filter:blur(10px);transition:.2s}
+.btn:active{transform:scale(.97)}
+.btn.p{background:linear-gradient(90deg,var(--c1),var(--c2));color:#021018;border:0;box-shadow:0 0 24px rgba(0,229,255,.35)}
+.btn.s{padding:9px 12px;font-size:.8rem;width:auto;border-radius:10px}
+.btn.d{border-color:rgba(255,77,109,.5);color:var(--bad)}
+input{width:100%;max-width:340px;padding:15px;border-radius:14px;border:1px solid var(--line);background:rgba(8,12,26,.8);color:var(--tx);font-size:1rem;outline:none}
+input:focus{border-color:var(--c1);box-shadow:0 0 0 3px rgba(0,229,255,.15)}
+#code{text-transform:uppercase;letter-spacing:.3em;text-align:center}
+.err{color:var(--bad);min-height:1.2em;font-size:.9rem;max-width:320px}
+.hd{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);backdrop-filter:blur(12px)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.code{font-weight:800;letter-spacing:.25em;color:var(--c1)}
+.on-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:6px}
+#mem{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:.75rem;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:rgba(0,229,255,.07)}
+#pend{display:none;margin-top:10px;padding:10px;border:1px solid rgba(255,200,0,.4);border-radius:14px;background:rgba(255,200,0,.07)}
+.pi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:.9rem}
+#msgs{flex:1;overflow-y:auto;padding:14px 2px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:80%;padding:9px 13px;border-radius:16px;font-size:.95rem;line-height:1.35;word-break:break-word;animation:up .25s ease both}
+.m small{display:block;font-size:.68rem;color:var(--mut);margin-bottom:2px}
+.m time{display:block;font-size:.65rem;color:var(--mut);text-align:right;margin-top:3px}
+.m.me{align-self:flex-end;background:linear-gradient(135deg,rgba(0,229,255,.25),rgba(138,92,255,.3));border-bottom-right-radius:4px}
+.m.ot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.sys{align-self:center;font-size:.75rem;color:var(--mut)}
+#cmp{display:flex;gap:8px}
+#cmp input{max-width:none;flex:1}
+#cmp .btn{width:auto;padding:0 20px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111a33;border:1px solid var(--c1);padding:10px 16px;border-radius:12px;font-size:.85rem;z-index:9;opacity:0;pointer-events:none;transition:.3s}
+#toast.on{opacity:1}
+.hint{font-size:.75rem;color:var(--mut);max-width:320px}
+</style>
+</head>
+<body>
+<div class="radar"><b></b><i></i><i></i><i></i></div>
+
+<section class="scr center on" id="home">
+  <h1>PHONE RADAR</h1>
+  <p class="sub">Salas de bate-papo privadas, direto entre celulares (P2P), sem conta e sem banco de dados.</p>
+  <button class="btn p" id="bCreate">Criar sala</button>
+  <button class="btn" id="bJoin">Entrar em uma sala</button>
+  <p class="hint" id="warn"></p>
+</section>
+
+<section class="scr center" id="form">
+  <h1 style="font-size:1.8rem" id="ftitle">Criar sala</h1>
+  <input id="name" placeholder="Seu nome de usuário" maxlength="20" autocomplete="off">
+  <input id="code" placeholder="CÓDIGO DA SALA" maxlength="6" autocomplete="off">
+  <p class="err" id="err"></p>
+  <button class="btn p" id="bGo">Continuar</button>
+  <button class="btn" id="bBack">Voltar</button>
+</section>
+
+<section class="scr" id="room">
+  <div class="hd">
+    <div class="row"><div>Sala <span class="code" id="rcode"></span></div><div><span class="on-dot"></span><span id="cnt">1</span> online</div></div>
+    <div id="mem"></div>
+    <div class="row">
+      <button class="btn s" id="bCopy">Copiar convite</button>
+      <button class="btn s" id="bShare">Compartilhar convite</button>
+      <button class="btn s d" id="bLeave">Sair</button>
+    </div>
+  </div>
+  <div id="pend"><b style="font-size:.85rem">Pedidos de entrada</b><div id="plist"></div></div>
+  <div id="msgs"></div>
+  <form id="cmp"><input id="txt" placeholder="Escreva uma mensagem..." autocomplete="off" maxlength="1000"><button class="btn p" type="submit">Enviar</button></form>
+</section>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const CFG={debug:0,config:{iceServers:[
+ {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+ {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
+]}};
+const PFX='pradar-';
+let peer,mode,code,me={id:'',name:''},hostConn,ents=new Map(),members=[],inRoom=false;
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+function clean(s){return String(s||'').trim().replace(/\s+/g,' ').slice(0,20)}
+function mkCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';crypto.getRandomValues(new Uint8Array(6)).forEach(x=>s+=a[x%a.length]);return s}
+function link(){return location.origin+location.pathname+'?sala='+code}
+function fail(t){$('err').textContent=t;if(peer){try{peer.destroy()}catch(e){}peer=null}$('bGo').disabled=false;$('bGo').textContent='Continuar';show('form')}
+
+if(!window.Peer)$('warn').textContent='Erro: não foi possível carregar a biblioteca PeerJS. Verifique a internet.';
+else if(location.protocol==='file:')$('warn').textContent='Aviso: abra o arquivo por uma hospedagem HTTPS para funcionar entre celulares.';
+
+const urlCode=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function openForm(m){mode=m;$('err').textContent='';$('ftitle').textContent=m==='create'?'Criar sala':'Entrar na sala';$('code').style.display=m==='join'?'block':'none';show('form')}
+$('bCreate').onclick=()=>openForm('create');
+$('bJoin').onclick=()=>openForm('join');
+$('bBack').onclick=()=>{fail('');show('home')};
+if(urlCode){openForm('join');$('code').value=urlCode;$('code').readOnly=true}
+
+$('bGo').onclick=()=>{
+  if(!window.Peer)return($('err').textContent='Biblioteca PeerJS não carregada.');
+  me.name=clean($('name').value);
+  if(!me.name)return($('err').textContent='Escolha um nome de usuário.');
+  $('err').textContent='';$('bGo').disabled=true;
+  if(mode==='create'){$('bGo').textContent='Criando...';startHost(0)}
+  else{code=$('code').value.toUpperCase().trim();if(code.length!==6){$('bGo').disabled=false;return($('err').textContent='Código inválido (6 caracteres).')}$('bGo').textContent='Conectando...';startGuest()}
+};
+
+/* ---------- ANFITRIÃO (criador): mantém a sala e retransmite mensagens ---------- */
+function startHost(tries){
+  code=mkCode();
+  peer=new Peer(PFX+code,CFG);
+  peer.on('open',id=>{me.id=id;members=[{id,name:me.name,host:true}];enterRoom(true)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&tries<5){try{peer.destroy()}catch(x){}return startHost(tries+1)}
+    if(inRoom)toast('Erro de conexão: '+e.type);else fail('Falha ao criar sala ('+e.type+'). Tente novamente.');
+  });
+  peer.on('disconnected',()=>{if(inRoom){toast('Reconectando ao servidor de sinalização...');try{peer.reconnect()}catch(e){}}});
+  peer.on('connection',conn=>{
+    const ent={conn,name:'',ok:false,id:conn.peer};
+    ents.set(conn.peer,ent);
+    conn.on('data',d=>{
+      if(!d||typeof d!=='object')return;
+      if(d.t==='hello'&&!ent.name){ent.name=clean(d.name)||'Convidado';renderPend();toast(ent.name+' quer entrar')}
+      else if(d.t==='msg'&&ent.ok&&typeof d.text==='string'&&d.text.trim())bcast({t:'msg',from:ent.id,name:ent.name,text:d.text.slice(0,1000),ts:Date.now()});
+    });
+    conn.on('close',()=>{ents.delete(conn.peer);renderPend();if(ent.ok){sendMembers();bcast({t:'sys',text:ent.name+' saiu'})}});
+    conn.on('error',()=>{});
+  });
+}
+function bcast(m){ents.forEach(e=>{if(e.ok&&e.conn.open)e.conn.send(m)});handle(m)}
+function sendMembers(){
+  const list=[{id:me.id,name:me.name,host:true}];
+  ents.forEach(e=>{if(e.ok)list.push({id:e.id,name:e.name})});
+  bcast({t:'members',list});
+}
+function renderPend(){
+  const box=$('plist');box.innerHTML='';let n=0;
+  ents.forEach(e=>{
+    if(e.ok||!e.name)return;n++;
+    const r=document.createElement('div');r.className='pi';
+    const s=document.createElement('span');s.textContent=e.name;
+    const w=document.createElement('span');
+    const a=document.createElement('button');a.className='btn s p';a.textContent='Aceitar';a.onclick=()=>{e.ok=true;e.conn.send({t:'ok',you:e.id});sendMembers();bcast({t:'sys',text:e.name+' entrou'});renderPend()};
+    const d=document.createElement('button');d.className='btn s d';d.style.marginLeft='6px';d.textContent='Recusar';d.onclick=()=>{try{e.conn.send({t:'no'})}catch(x){}setTimeout(()=>e.conn.close(),300);ents.delete(e.id);renderPend()};
+    w.append(a,d);r.append(s,w);box.append(r);
+  });
+  $('pend').style.display=n?'block':'none';
+}
+
+/* ---------- CONVIDADO ---------- */
+function startGuest(){
+  peer=new Peer(CFG);
+  let timer;
+  peer.on('error',e=>{
+    clearTimeout(timer);
+    if(inRoom)return toast('Erro: '+e.type);
+    fail(e.type==='peer-unavailable'?'Sala não encontrada ou o criador está offline.':'Falha de conexão ('+e.type+').');
+  });
+  peer.on('open',id=>{
+    me.id=id;
+    hostConn=peer.connect(PFX+code,{reliable:true});
+    timer=setTimeout(()=>{if(!inRoom)fail('Não foi possível conectar. Verifique o código e se o criador está online.')},20000);
+    hostConn.on('open',()=>{hostConn.send({t:'hello',name:me.name});$('bGo').textContent='Aguardando autorização do criador...'});
+    hostConn.on('data',d=>{
+      if(!d)return;
+      if(d.t==='ok'){clearTimeout(timer);me.id=d.you;enterRoom(false)}
+      else if(d.t==='no'){clearTimeout(timer);fail('O criador recusou sua entrada.')}
+      else handle(d);
+    });
+    hostConn.on('close',()=>{clearTimeout(timer);if(inRoom){toast('A sala foi encerrada pelo criador');leave(true)}else if(peer)fail('Conexão encerrada pelo criador.')});
+  });
+}
+
+/* ---------- SALA ---------- */
+function enterRoom(isHost){
+  inRoom=true;mode=isHost?'create':'join';
+  $('rcode').textContent=code;$('msgs').innerHTML='';
+  $('bGo').disabled=false;$('bGo').textContent='Continuar';
+  history.replaceState(null,'',isHost?location.pathname+'?sala='+code:location.href);
+  renderMembers();show('room');
+  if(isHost)bcast({t:'sys',text:'Sala criada. Compartilhe o convite e autorize os participantes.'});
+}
+function handle(m){
+  if(m.t==='members'){members=m.list;renderMembers()}
+  else if(m.t==='sys')addSys(m.text);
+  else if(m.t==='msg')addMsg(m);
+}
+function renderMembers(){
+  $('cnt').textContent=members.length;
+  const b=$('mem');b.innerHTML='';
+  members.forEach(u=>{const c=document.createElement('span');c.className='chip';c.textContent=u.name+(u.host?' ★':'')+(u.id===me.id?' (você)':'');b.append(c)});
+}
+function stick(){const e=$('msgs');e.scrollTop=e.scrollHeight}
+function addSys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;$('msgs').append(d);stick()}
+function addMsg(m){
+  const mine=m.from===me.id,d=document.createElement('div');d.className='m '+(mine?'me':'ot');
+  const n=document.createElement('small');n.textContent=mine?'Você':m.name;
+  const t=document.createElement('div');t.textContent=m.text;
+  const h=document.createElement('time');h.textContent=new Date(m.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  d.append(n,t,h);$('msgs').append(d);stick();
+}
+$('cmp').onsubmit=e=>{
+  e.preventDefault();const text=$('txt').value.trim();if(!text)return;
+  if(mode==='create')bcast({t:'msg',from:me.id,name:me.name,text,ts:Date.now()});
+  else if(hostConn&&hostConn.open)hostConn.send({t:'msg',text});
+  else return toast('Sem conexão com a sala');
+  $('txt').value='';
+};
+function copy(t){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>toast('Convite copiado!')).catch(()=>old(t));
+  old(t);
+}
+function old(t){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.append(a);a.select();try{document.execCommand('copy');toast('Convite copiado!')}catch(e){prompt('Copie o convite:',t)}a.remove()}
+$('bCopy').onclick=()=>copy(link());
+$('bShare').onclick=()=>{
+  const data={title:'PHONE RADAR',text:'Entre na minha sala privada (código '+code+'):',url:link()};
+  if(navigator.share)navigator.share(data).catch(()=>{});else copy(link());
+};
+function leave(silent){
+  inRoom=false;
+  try{ents.forEach(e=>e.conn.close())}catch(x){}
+  try{peer&&peer.destroy()}catch(x){}
+  peer=null;hostConn=null;ents.clear();members=[];
+  $('code').readOnly=false;$('code').value='';$('pend').style.display='none';
+  history.replaceState(null,'',location.pathname);
+  show('home');
+}
+$('bLeave').onclick=()=>{if(confirm('Sair da sala?'))leave()};
+</script>
+</body>
+</html>
